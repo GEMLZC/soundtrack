@@ -1,0 +1,340 @@
+/* ==========================================================================
+   声轨 · Soundtrack — mobile / PWA layout
+   Loaded after style.css. Rewrites the desktop grid shell into a phone layout.
+
+   NOTE the two root-cause fixes at the top: style.css sets
+     body{display:grid;grid-template-rows:auto auto 1fr var(--player-h);height:100vh}
+   with no column definition, so the single implicit column sizes to
+   max-content — one wide child (the chip strip) stretched the whole page to
+   411px on a 360px phone and pushed the search button / copy off-screen.
+   On phones we pin the column to 100% and let every child shrink.
+   ========================================================================== */
+
+@media (max-width: 860px) {
+
+  :root {
+    /* used only as an offset basis for the FAB / toast; the player itself
+       sizes to its own content (see .player below) */
+    --player-h: 100px;
+  }
+
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  /* root-cause fix: never let a wide child expand the grid column */
+  body {
+    grid-template-columns: 100%;
+    grid-template-rows: auto auto 1fr auto;
+    height: 100vh;
+    height: 100dvh;           /* ignores the Android/iOS URL bar */
+  }
+  body > * { min-width: 0; }
+
+  /* ---------- top bar: brand row, then full-width search ---------- */
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
+    min-width: 0;
+  }
+  .brand { gap: 9px; min-width: 0; }
+  .brand-mark { width: 26px; height: 24px; }
+  .brand-text h1 { font-size: 16px; letter-spacing: .5px; }
+  .brand-text p { font-size: 9.5px; margin-top: 2px; }
+
+  .search {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+    min-width: 0;
+  }
+  .search-icon { width: 16px; height: 16px; }
+  .search input {
+    min-width: 0;             /* lets the input shrink instead of overflowing */
+    font-size: 16px;          /* <16px makes iOS Safari zoom on focus */
+    height: 38px;
+    padding: 0;               /* the icon is a flex sibling, no room needed */
+  }
+  .search #searchBtn {
+    flex-shrink: 0;
+    min-width: 56px;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13.5px;
+    border-radius: 8px;
+  }
+  .history-toggle { width: 34px; height: 34px; }
+
+  /* ---------- source chips: wrap to a second line, all visible ---------- */
+  .sourcebar {
+    flex-wrap: wrap;
+    padding: 0 12px 8px;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+  .sourcebar-label { display: none; }
+  .chips {
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 0;
+    overflow: visible;
+  }
+  .chips .chip {
+    padding: 6px 12px;
+    font-size: 12px;
+    min-height: 32px;
+    white-space: nowrap;
+  }
+  /* a source whose upstream API is dead: still tappable, visibly degraded */
+  .chips .chip.broken { opacity: .5; }
+  .chips .chip.broken.on .dot { background: #b06a7a; box-shadow: none; }
+
+  /* ---------- full-screen now-playing page ---------- */
+  .fp-top { padding: calc(12px + env(safe-area-inset-top)) 16px 8px; }
+  .fp-stage { padding: 4px 22px; }
+  .fp-disc { width: min(48vh, 84vw); }
+  .fp-meta { padding: 8px 20px 0; }
+  .fp-titles h2 { font-size: 20px; }
+  .fp-titles p { font-size: 13px; margin-top: 4px; }
+  .fp-nowline { padding: 8px 20px 2px; font-size: 13.5px; min-height: 30px; }
+  .fp-lyricbtn { width: 42px; height: 42px; }
+  /* bottom controls: give them a solid legible bar over the busy backdrop */
+  .fp-bottom {
+    padding: 10px 18px calc(16px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgba(10,8,14,.78) 30%);
+  }
+  .fp-titles { text-shadow: 0 1px 10px rgba(0,0,0,.6); }
+  .fp-titles h2 { font-size: 20px; }
+  .fp-titles p { font-size: 13px; margin-top: 4px; }
+  .fp-transport { gap: 30px; }
+  .fp-play { width: 66px !important; height: 66px !important; }
+  .fp-lyrics-scroll { padding: 10vh 22px 26vh; }
+  .fp-lyric-line { font-size: 15.5px; line-height: 2.15; }
+  .lrc-play {
+    padding: 8px 12px;
+    font-size: 12px;
+    border-radius: 16px;
+    min-height: 34px;
+  }
+  .lrc-play svg { width: 14px; height: 14px; }
+  /* Sits right under the search box as a solid sheet. Without the solid
+     background + backdrop the source chips behind it looked like they were
+     part of the list, which read as "history got pushed to the bottom". */
+  .history {
+    border-radius: 14px;
+    margin-top: 8px;
+    max-height: min(60vh, 460px);
+    background: #17141f;                    /* opaque: no bleed-through */
+    border: 1px solid var(--line-2);
+    box-shadow: 0 22px 50px rgba(0,0,0,.7);
+  }
+  .history-list { max-height: min(52vh, 400px); }
+  .history-item { border-radius: 9px; }
+  .hi-main {
+    padding: 12px 12px;
+    font-size: 14.5px;
+    min-height: 46px;
+    gap: 10px;
+  }
+  .hi-del { width: 42px; height: 42px; font-size: 14px; border-radius: 9px; }
+  .history-head {
+    padding: 11px 14px;
+    font-size: 10.5px;
+    background: rgba(255,255,255,.02);
+  }
+  .history-head button { min-height: 32px; padding: 5px 12px; font-size: 12px; }
+  .sourcebar-hint {
+    order: 9;
+    width: 100%;
+    margin-left: 0;
+    font-size: 11px;
+    min-height: 0;
+  }
+  .sourcebar-hint:empty { display: none; }
+
+  /* ---------- results become cards ---------- */
+  .results-wrap {
+    padding: 0 10px 6px;
+    min-width: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .results-head { display: none; }
+  .results { gap: 7px; }
+
+  .row {
+    height: auto;
+    min-height: 62px;
+    padding: 8px 8px 8px 10px;
+    gap: 10px;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: "cover title act";
+    background: var(--ink-2);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    min-width: 0;
+    /* no 300ms double-tap-to-zoom delay, and double-tap stays ours */
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .row:hover { background: var(--ink-2); }
+
+  .r-cover { grid-area: cover; width: 44px; height: 44px; border-radius: 9px; align-self: center; }
+  .r-title { grid-area: title; min-width: 0; }
+  .r-title .name {
+    font-size: 14px; line-height: 1.28; white-space: normal;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .r-title .artist { font-size: 11.5px; margin-top: 2px; }
+
+  /* these columns don't fit a phone row */
+  .r-album, .col-album,
+  .r-dur,   .col-dur,
+  .r-size,  .col-size,
+  .r-src,   .col-src { display: none; }
+
+  .r-act { grid-area: act; display: flex; align-items: center; gap: 0; align-self: center; }
+  .r-act button {
+    width: 38px; height: 38px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    color: var(--muted);
+  }
+  .r-act button:active { background: var(--ink-3); color: var(--text); }
+
+  /* ---------- placeholder ---------- */
+  .placeholder { padding: 5vh 16px; min-width: 0; }
+  .placeholder-viz { height: 44px; margin-bottom: 18px; }
+  .placeholder h2 { font-size: 20px; margin-bottom: 8px; }
+  .placeholder p { font-size: 13px; max-width: 100%; line-height: 1.65; }
+
+  /* ---------- player: one compact row + full-width seek ---------- */
+  .player {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "meta transport"
+      "seek seek";
+    gap: 6px 10px;
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+    min-width: 0;
+  }
+  .np-meta  { grid-area: meta; gap: 10px; min-width: 0; }
+  .np-center{ grid-area: transport; }
+  .np-right { display: none; }          /* no spectrum / volume slider on phones */
+
+  .np-cover { width: 40px; height: 40px; border-radius: 9px; }
+  .np-text  { min-width: 0; }
+  .np-title { font-size: 13px; }
+  .np-artist{ font-size: 11px; margin-top: 2px; }
+  .np-lyric-btn { width: 28px; height: 28px; border-radius: 8px; font-size: 12px; }
+  /* quality picker: compact, sits next to the lyrics button */
+  .np-quality {
+    height: 28px;
+    padding: 0 4px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--ink-3);
+    color: var(--muted);
+    font-family: var(--font-m);
+    font-size: 10.5px;
+    flex-shrink: 0;
+    max-width: 62px;
+  }
+
+  .transport { gap: 4px; }
+  .t-btn       { width: 36px; height: 36px; }
+  .t-btn.play  { width: 44px; height: 44px; }
+  .t-btn:hover { transform: none; }
+
+  .seek { grid-area: seek; width: 100%; gap: 8px; }
+  .time { font-size: 10px; min-width: 30px; }
+  .seek-track { height: 6px; border-radius: 4px; }
+  .seek-knob  { width: 13px; height: 13px; transform: translate(-50%,-50%) scale(1); }
+
+  /* ---------- lyrics / downloads: bottom sheets ---------- */
+  .lyrics-panel, .dl-drawer {
+    top: auto;
+    left: 0; right: 0;
+    width: auto;
+    bottom: 0;
+    height: 72vh;
+    max-height: 72vh;
+    border-left: none;
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    transform: translateY(100%);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .lyrics-panel.open, .dl-drawer.open {
+    transform: none;
+    box-shadow: 0 -20px 50px rgba(0,0,0,.55);
+  }
+  .lyrics-head, .dl-head { padding-top: 11px; font-size: 13px; }
+  .lyrics-head button, .dl-head button { width: 30px; height: 30px; }
+  .lyrics-scroll { padding: 4px 18px 28px; }
+  .lyric-line { font-size: 14px; line-height: 2.05; }
+  .dl-list { padding: 4px 14px 28px; }
+
+  /* ---------- floating download button: keep clear of the player ---------- */
+  .dl-fab {
+    right: 14px;
+    bottom: calc(var(--player-h) + env(safe-area-inset-bottom) + 14px);
+    width: 44px; height: 44px; border-radius: 13px;
+  }
+  .dl-fab:hover { transform: none; }
+
+  .toast {
+    left: 12px; right: 12px;
+    transform: translateY(16px);
+    bottom: calc(var(--player-h) + env(safe-area-inset-bottom) + 16px);
+    font-size: 13px;
+    text-align: center;
+  }
+  .toast.show { transform: none; }
+}
+
+/* ---------- small phones (360px and below) ---------- */
+@media (max-width: 380px) {
+  .brand-text p { display: none; }
+  .chips .chip { padding: 6px 10px; font-size: 11.5px; }
+  .row { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .r-cover { width: 40px; height: 40px; }
+  .r-act button { width: 34px; height: 34px; }
+  .transport { gap: 2px; }
+  .t-btn.play { width: 42px; height: 42px; }
+}
+
+/* ---------- landscape phone: player on one line ---------- */
+@media (max-width: 860px) and (orientation: landscape) {
+  :root { --player-h: 62px; }
+  .player {
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "meta transport";
+    gap: 4px 14px;
+    padding: 6px 14px calc(6px + env(safe-area-inset-bottom));
+  }
+  .seek { grid-area: meta; align-self: end; }
+  .topbar { flex-direction: row; align-items: center; }
+  .search { max-width: 52%; }
+}
+
+/* ---------- touch devices: drop hover-only affordances ---------- */
+@media (hover: none) {
+  .row:hover { background: var(--ink-2); }
+  .t-btn:hover { transform: none; }
+  .dl-fab:hover { transform: none; }
+  .search #searchBtn:hover { filter: none; }
+}
+
+/* ---------- installed as an app ---------- */
+@media (display-mode: standalone) {
+  body { overscroll-behavior: none; }
+}
